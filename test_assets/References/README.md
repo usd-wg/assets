@@ -103,6 +103,34 @@ When you load `./OverridingReferencedInternalReferencesTest.usda` on the stage, 
 But the repetitions of that bolt, show that their resolved value has not changed.
 ![](screenshots/external_reference_copy_unaffected.png)
 
+## Xform Ops on the Referenced Prim
+An asset's defaultPrim should not author xformOps: when a scene places the referenced asset with `UsdGeomXformable::AddXformOp()`, the new op is appended after the asset's own ops in `xformOpOrder`, and is applied inside the asset's transform instead of on top of it.
+
+Both assets in `./XformOpsOnDefaultPrim/` are a post modeled lying along +X and stood upright with `xformOp:rotateZ = 90`. They differ only in where that op is authored:
+
+| Asset | `rotateZ` authored on |
+| --- | --- |
+| `PostWithXformOpsOnDefaultPrim.usda` | the defaultPrim `/Post` |
+| `PostWithXformOpsOnChild.usda` | the child `/Post/geo` |
+
+`./XformOpsOnDefaultPrimTest.usda` references each asset and places it with `AddTranslateOp()`. The authored `xformOpOrder` on each referencing prim is exactly what `AddTranslateOp()` writes:
+
+| Prim | Asset | Composed `xformOpOrder` | Requested position | Resulting position |
+| --- | --- | --- | --- | --- |
+| `/World/BadPost` | `PostWithXformOpsOnDefaultPrim.usda` | `["xformOp:rotateZ", "xformOp:translate"]` | `(10, 0, 0)` | `(0, 10, 0)` |
+| `/World/GoodPost` | `PostWithXformOpsOnChild.usda` | `["xformOp:translate"]` | `(-10, 0, 0)` | `(-10, 0, 0)` |
+
+When you load `./XformOpsOnDefaultPrimTest.usda`, the green post stands on its intended position, while the red post floats above the origin (marked by usdview's axes) instead of standing on the yellow marker.
+
+| Color | Prim |
+| --- | --- |
+| Green | `/World/GoodPost`, referencing `PostWithXformOpsOnChild.usda` |
+| White | `/World/goodPostIntendedPlacement`, where `GoodPost` is placed |
+| Red | `/World/BadPost`, referencing `PostWithXformOpsOnDefaultPrim.usda` |
+| Yellow | `/World/badPostIntendedPlacement`, where `BadPost` is placed |
+
+![](screenshots/xformops_on_defaultprim_addxformop.png)
+
 ## License
 
 These assets are provided under the [Apache 2.0](../../LICENSE) license.

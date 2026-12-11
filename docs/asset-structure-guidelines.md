@@ -65,7 +65,7 @@ A Component is the most basic asset published in a USD pipeline. A reasonable, b
 * Self-contained/Portable, no references to external geometry or models
     * Materials referenced from a global library would be a common exception.
 * Inherits from at least one Class prim, allowing context specific overrides to be broadcast to every asset inheriting (or “subscribing to”) the same class.
-* A transform ("Xformable") prim at the root, which is set as the defaultPrim of the asset's root file.
+* A transform ("Xformable") prim at the root, which is set as the defaultPrim of the asset's root file, with no authored xformOps (see [Transforms on the Asset Root](#transforms-on-the-asset-root)).
 
 Component models may or may not have DCC-specific rigs, geometry variants, etc… The non-USD data (i.e. rigs) are generally published alongside the core USD layers of an asset, and often have metadata pointing at these sidecar files.
 
@@ -240,6 +240,53 @@ Inheriting from class prims is a way to set up USD assets for flexibility down t
 Inheriting from one class is useful, but it may also be valuable for models to inherit from other class prims. In particular, the groups or subgroups used to organize assets might be good candidates for additional class prims to inherit from.
 
 Specializes can behave similarly to inherits, but when defining an asset the opinion strength of inherits is generally better for broadcasting overriding opinions.
+
+## Transforms on the Asset Root
+
+The prim an asset is referenced through, normally the root layer's defaultPrim, should not author any xformOps or `xformOpOrder`. Its transform belongs to the referencing scene. Any transform the asset needs internally (an orientation fix, an offset to a pivot, etc.) should be authored on a child prim instead.
+
+When the scene places a referenced asset with `UsdGeomXformable::AddXformOp()` (or `AddTranslateOp()`, etc.), the new op is appended to the composed `xformOpOrder`, which already contains the asset's own ops. The appended op is the most local one, so it is applied inside the asset's transform rather than on top of it.
+
+The two asset structures below are visually identical when opened on their own:
+
+```python
+# Avoid: the orientation fix is authored on the defaultPrim.
+def Xform "Post" (kind = "component")
+{
+    float xformOp:rotateZ = 90
+    uniform token[] xformOpOrder = ["xformOp:rotateZ"]
+
+    def Cube "geo" { ... }
+}
+
+# Prefer: the defaultPrim authors no xformOps; the fix lives on a child.
+def Xform "Post" (kind = "component")
+{
+    def Cube "geo"
+    {
+        float xformOp:rotateZ = 90
+        ...
+        uniform token[] xformOpOrder = ["xformOp:rotateZ", "xformOp:translate", "xformOp:scale"]
+    }
+}
+```
+
+They differ once referenced. Placing the first with `AddTranslateOp().Set((10, 0, 0))` authors:
+
+```python
+def Xform "BadPost" (
+    prepend references = @./XformOpsOnDefaultPrim/PostWithXformOpsOnDefaultPrim.usda@
+)
+{
+    double3 xformOp:translate = (10, 0, 0)
+    # Written by AddTranslateOp: the asset's rotateZ comes first, the placement last.
+    uniform token[] xformOpOrder = ["xformOp:rotateZ", "xformOp:translate"]
+}
+```
+
+The translation is rotated by the asset's `rotateZ`, and the asset lands at `(0, 10, 0)` instead of `(10, 0, 0)`. Moving the `rotateZ` onto a child prim of the asset leaves the defaultPrim without ops, and the same `AddTranslateOp` call places it where intended.
+
+See the [Xform Ops on the Referenced Prim](../test_assets/References/README.md#xform-ops-on-the-referenced-prim) test assets for a working example.
 
 ## Draw Mode
 

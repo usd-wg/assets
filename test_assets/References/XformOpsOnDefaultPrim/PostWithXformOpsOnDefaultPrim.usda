@@ -1,0 +1,25 @@
+#usda 1.0
+(
+    defaultPrim = "Post"
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+# The post is modeled lying along +X and stood upright by a rotation authored
+# on the defaultPrim itself. This is the structure to avoid.
+def Xform "Post" (
+    kind = "component"
+)
+{
+    float xformOp:rotateZ = 90
+    uniform token[] xformOpOrder = ["xformOp:rotateZ"]
+
+    def Cube "geo"
+    {
+        double size = 1
+        double3 xformOp:translate = (2, 0, 0)
+        float3 xformOp:scale = (4, 1, 1)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.85, 0.15, 0.15)]
+    }
+}

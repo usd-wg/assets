@@ -1,0 +1,70 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Cube "ground"
+    {
+        double size = 1
+        double3 xformOp:translate = (0, -0.05, 0)
+        float3 xformOp:scale = (36, 0.1, 8)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.5, 0.5, 0.5)]
+    }
+
+    # Where GoodPost is asked to go; it stands on this mark.
+    def Cube "goodPostIntendedPlacement"
+    {
+        double size = 1
+        double3 xformOp:translate = (-10, 0.05, 0)
+        float3 xformOp:scale = (2, 0.1, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.95, 0.95, 0.95)]
+    }
+
+    # Where BadPost is asked to go; it misses this mark.
+    def Cube "badPostIntendedPlacement"
+    {
+        double size = 1
+        double3 xformOp:translate = (10, 0.05, 0)
+        float3 xformOp:scale = (2, 0.1, 2)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.95, 0.8, 0.2)]
+    }
+
+    # Placed with UsdGeomXformable::AddTranslateOp().Set((10, 0, 0)).
+    # AddTranslateOp appends to the composed xformOpOrder, so the asset's
+    # rotateZ is restated first and the placement becomes the most local op:
+    # the translate is applied inside the asset's rotated frame and the post
+    # lands at (0, 10, 0) instead of on badPostIntendedPlacement.
+    def Xform "BadPost" (
+        prepend references = @./XformOpsOnDefaultPrim/PostWithXformOpsOnDefaultPrim.usda@
+    )
+    {
+        double3 xformOp:translate = (10, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:rotateZ", "xformOp:translate"]
+    }
+
+    # Placed with UsdGeomXformable::AddTranslateOp().Set((-10, 0, 0)).
+    # The defaultPrim has no xformOps, so the placement is the only op and the
+    # post lands on goodPostIntendedPlacement.
+    def Xform "GoodPost" (
+        prepend references = @./XformOpsOnDefaultPrim/PostWithXformOpsOnChild.usda@
+    )
+    {
+        double3 xformOp:translate = (-10, 0, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+    }
+
+    def Camera "main_cam"
+    {
+        double3 xformOp:translate = (-54, 50, 72)
+        float xformOp:rotateY = -36.87
+        float xformOp:rotateX = -26.57
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY", "xformOp:rotateX"]
+    }
+}

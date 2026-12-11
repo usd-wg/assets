@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "Post"
+    metersPerUnit = 0.01
+    upAxis = "Y"
+)
+
+# Same post, but the rotation lives on the child prim. The defaultPrim carries
+# no xformOps, leaving its transform entirely to the referencing scene.
+def Xform "Post" (
+    kind = "component"
+)
+{
+    def Cube "geo"
+    {
+        double size = 1
+        float xformOp:rotateZ = 90
+        double3 xformOp:translate = (2, 0, 0)
+        float3 xformOp:scale = (4, 1, 1)
+        uniform token[] xformOpOrder = ["xformOp:rotateZ", "xformOp:translate", "xformOp:scale"]
+        color3f[] primvars:displayColor = [(0.2, 0.7, 0.3)]
+    }
+}
